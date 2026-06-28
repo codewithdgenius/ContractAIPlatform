@@ -15,7 +15,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByMortgageId(Long mortgageId);
     List<Payment> findByStatus(PaymentStatus status);
     List<Payment> findByMortgageIdAndStatus(Long mortgageId, PaymentStatus status);
-    List<Payment> findByDueDateBefore(LocalDate date);
+    List<Payment> findByDueDateBeforeAndStatusNot(LocalDate date, PaymentStatus status);
     List<Payment> findByMortgageIdOrderByDueDate(Long mortgageId);
 }
 

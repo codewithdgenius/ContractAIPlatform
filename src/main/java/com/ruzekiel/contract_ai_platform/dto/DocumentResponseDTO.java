@@ -22,7 +22,6 @@ public class DocumentResponseDTO {
     private String documentType;
     private Long fileSize;
     private String s3Url;
-    private String localFilePath;
     private String uploadedBy;
     private LocalDateTime uploadedAt;
     private Boolean isVerified;

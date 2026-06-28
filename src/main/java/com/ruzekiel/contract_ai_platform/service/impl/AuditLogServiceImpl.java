@@ -25,22 +25,21 @@ public class AuditLogServiceImpl implements AuditLogService {
     private UserRepository userRepository;
 
     @Override
-    public AuditLog logAction(Long userId, AuditAction action, String entityType, Long entityId, 
+    public AuditLog logAction(Long userId, AuditAction action, String entityType, Long entityId,
                               String changesDescription, String oldValues, String newValues) {
-        Optional<User> user = userRepository.findById(userId);
-        if (user.isPresent()) {
-            AuditLog auditLog = AuditLog.builder()
-                    .user(user.get())
-                    .action(action)
-                    .entityType(entityType)
-                    .entityId(entityId)
-                    .changesDescription(changesDescription)
-                    .oldValues(oldValues)
-                    .newValues(newValues)
-                    .build();
-            return auditLogRepository.save(auditLog);
-        }
-        return null;
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException(
+                        "User not found: " + userId));
+        AuditLog auditLog = AuditLog.builder()
+                .user(user)
+                .action(action)
+                .entityType(entityType)
+                .entityId(entityId)
+                .changesDescription(changesDescription)
+                .oldValues(oldValues)
+                .newValues(newValues)
+                .build();
+        return auditLogRepository.save(auditLog);
     }
 
     @Override

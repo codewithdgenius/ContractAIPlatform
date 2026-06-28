@@ -34,35 +34,34 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public Notification sendEmail(Long userId, String subject, String message) {
-        Optional<User> user = userRepository.findById(userId);
-        if (user.isPresent()) {
-            Notification notification = Notification.builder()
-                    .recipient(user.get())
-                    .subject(subject)
-                    .message(message)
-                    .notificationType("EMAIL")
-                    .status(NotificationStatus.PENDING)
-                    .recipientEmail(user.get().getEmail())
-                    .build();
-            return notificationRepository.save(notification);
-        }
-        return null;
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException(
+                        "User not found: " + userId));
+        Notification notification = Notification.builder()
+                .recipient(user)
+                .subject(subject)
+                .message(message)
+                .notificationType("EMAIL")
+                .status(NotificationStatus.PENDING)
+                .recipientEmail(user.getEmail())
+                .build();
+        return notificationRepository.save(notification);
     }
 
     @Override
     public Notification sendSms(Long userId, String phoneNumber, String message) {
-        Optional<User> user = userRepository.findById(userId);
-        if (user.isPresent()) {
-            Notification notification = Notification.builder()
-                    .recipient(user.get())
-                    .message(message)
-                    .notificationType("SMS")
-                    .status(NotificationStatus.PENDING)
-                    .recipientPhone(phoneNumber)
-                    .build();
-            return notificationRepository.save(notification);
-        }
-        return null;
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException(
+                        "User not found: " + userId));
+        Notification notification = Notification.builder()
+                .recipient(user)
+                .subject("SMS Notification")
+                .message(message)
+                .notificationType("SMS")
+                .status(NotificationStatus.PENDING)
+                .recipientPhone(phoneNumber)
+                .build();
+        return notificationRepository.save(notification);
     }
 
     @Override

@@ -66,6 +66,11 @@ public class RiskAnalysisServiceImpl implements RiskAnalysisService {
     }
 
     @Override
+    public Optional<RiskAnalysis> getRiskAnalysisById(Long id) {
+        return riskAnalysisRepository.findById(id);
+    }
+
+    @Override
     public Optional<RiskAnalysis> getRiskAnalysisByMortgageId(Long mortgageId) {
         return riskAnalysisRepository.findByMortgageId(mortgageId);
     }

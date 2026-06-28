@@ -22,5 +22,6 @@ public interface PaymentService {
     void generatePaymentSchedule(Long mortgageId);
     Double calculateTotalAmountPaid(Long mortgageId);
     Double calculateRemainingBalance(Long mortgageId);
+    void deletePayment(Long id);
 }
 

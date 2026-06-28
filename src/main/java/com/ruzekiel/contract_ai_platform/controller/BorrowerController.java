@@ -6,7 +6,12 @@ import com.ruzekiel.contract_ai_platform.entity.Borrower;
 import com.ruzekiel.contract_ai_platform.exception.BusinessException;
 import com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException;
 import com.ruzekiel.contract_ai_platform.service.BorrowerService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +23,6 @@ import java.util.Optional;
  */
 @RestController
 @RequestMapping("/api/v1/borrowers")
-@CrossOrigin(origins = "*", maxAge = 3600)
 public class BorrowerController {
 
     @Autowired
@@ -28,7 +32,7 @@ public class BorrowerController {
      * Create a new borrower
      */
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<Borrower>> createBorrower(@RequestBody BorrowerDTO borrowerDTO) {
+    public ResponseEntity<ApiResponse<Borrower>> createBorrower(@Valid @RequestBody BorrowerDTO borrowerDTO) {
         if (borrowerService.borrowerExists(borrowerDTO.getEmail())) {
             throw new BusinessException("Borrower with email already exists: " + borrowerDTO.getEmail());
         }
@@ -84,17 +88,23 @@ public class BorrowerController {
      * Get all borrowers
      */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Borrower>>> getAllBorrowers() {
+    public ResponseEntity<ApiResponse<Page<Borrower>>> getAllBorrowers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(page, size);
         List<Borrower> borrowers = borrowerService.getAllBorrowers();
-        return ResponseEntity.ok(ApiResponse.success(borrowers, "All borrowers retrieved successfully"));
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), borrowers.size());
+        Page<Borrower> pagedBorrowers = new PageImpl<>(borrowers.subList(start, end), pageable, borrowers.size());
+        return ResponseEntity.ok(ApiResponse.success(pagedBorrowers, "Borrowers retrieved successfully"));
     }
 
     /**
      * Update borrower
      */
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Borrower>> updateBorrower(@PathVariable Long id, 
-                                                                  @RequestBody BorrowerDTO borrowerDTO) {
+    public ResponseEntity<ApiResponse<Borrower>> updateBorrower(@PathVariable Long id,
+                                                                  @Valid @RequestBody BorrowerDTO borrowerDTO) {
         Optional<Borrower> existingBorrower = borrowerService.getBorrowerById(id);
         if (!existingBorrower.isPresent()) {
             throw new ResourceNotFoundException("Borrower not found with ID: " + id);

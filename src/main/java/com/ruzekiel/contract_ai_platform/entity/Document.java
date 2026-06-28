@@ -43,10 +43,7 @@ public class Document {
     private Long fileSize;  // in bytes
 
     @Column(nullable = true)
-    private String s3Url;  // AWS S3 URL
-
-    @Column(nullable = true)
-    private String localFilePath;  // Local storage path
+    private String s3Url;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "uploaded_by_user_id", nullable = false)

@@ -1,6 +1,7 @@
 package com.ruzekiel.contract_ai_platform.util;
 
 import java.util.UUID;
+import java.util.Locale;
 
 /**
  * Utility class for common operations
@@ -11,14 +12,11 @@ public class ApplicationUtils {
      * Generate unique loan number
      */
     public static String generateLoanNumber() {
-        return "LOAN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return "LOAN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
     }
 
-    /**
-     * Generate unique contract number
-     */
     public static String generateContractNumber() {
-        return "CNT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return "CNT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
     }
 
     /**

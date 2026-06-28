@@ -47,7 +47,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public List<Payment> getOverduePayments() {
-        return paymentRepository.findByDueDateBefore(LocalDate.now());
+        return paymentRepository.findByDueDateBeforeAndStatusNot(LocalDate.now(), PaymentStatus.PAID);
     }
 
     @Override
@@ -117,6 +117,11 @@ public class PaymentServiceImpl implements PaymentService {
                 dueDate = dueDate.plusMonths(1);
             }
         }
+    }
+
+    @Override
+    public void deletePayment(Long id) {
+        paymentRepository.deleteById(id);
     }
 
     @Override

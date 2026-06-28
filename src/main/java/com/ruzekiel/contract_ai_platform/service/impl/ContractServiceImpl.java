@@ -11,6 +11,7 @@ import com.ruzekiel.contract_ai_platform.service.ContractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
@@ -38,14 +39,15 @@ public class ContractServiceImpl implements ContractService {
         if (mortgage.isPresent() && user.isPresent()) {
             Contract contract = Contract.builder()
                     .mortgage(mortgage.get())
-                    .contractNumber("CNT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
+                    .contractNumber("CNT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT))
                     .status(ContractStatus.GENERATED)
-                    .contractContent("")  // Will be populated later
+                    .contractContent("")
                     .generatedBy(user.get())
                     .build();
             return contractRepository.save(contract);
         }
-        return null;
+        throw new com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException(
+                "Mortgage or User not found. mortgageId=" + mortgageId + ", userId=" + generatedByUserId);
     }
 
     @Override
@@ -108,7 +110,7 @@ public class ContractServiceImpl implements ContractService {
         if (mortgage.isPresent() && user.isPresent()) {
             Contract contract = Contract.builder()
                     .mortgage(mortgage.get())
-                    .contractNumber("CNT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
+                    .contractNumber("CNT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT))
                     .version(newVersion)
                     .status(ContractStatus.GENERATED)
                     .contractContent("")
@@ -116,7 +118,8 @@ public class ContractServiceImpl implements ContractService {
                     .build();
             return contractRepository.save(contract);
         }
-        return null;
+        throw new com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException(
+                "Mortgage or User not found. mortgageId=" + mortgageId + ", userId=" + generatedByUserId);
     }
 }
 

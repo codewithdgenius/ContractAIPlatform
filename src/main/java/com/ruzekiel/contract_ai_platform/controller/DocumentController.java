@@ -1,124 +1,123 @@
 package com.ruzekiel.contract_ai_platform.controller;
 
 import com.ruzekiel.contract_ai_platform.dto.ApiResponse;
-import com.ruzekiel.contract_ai_platform.dto.DocumentUploadDTO;
-import com.ruzekiel.contract_ai_platform.entity.Document;
-import com.ruzekiel.contract_ai_platform.entity.User;
-import com.ruzekiel.contract_ai_platform.entity.Mortgage;
 import com.ruzekiel.contract_ai_platform.entity.Borrower;
+import com.ruzekiel.contract_ai_platform.entity.Document;
+import com.ruzekiel.contract_ai_platform.entity.Mortgage;
+import com.ruzekiel.contract_ai_platform.entity.User;
+import com.ruzekiel.contract_ai_platform.exception.BusinessException;
 import com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException;
+import com.ruzekiel.contract_ai_platform.service.BorrowerService;
 import com.ruzekiel.contract_ai_platform.service.DocumentService;
-import com.ruzekiel.contract_ai_platform.repository.UserRepository;
-import com.ruzekiel.contract_ai_platform.repository.MortgageRepository;
-import com.ruzekiel.contract_ai_platform.repository.BorrowerRepository;
+import com.ruzekiel.contract_ai_platform.service.MortgageService;
+import com.ruzekiel.contract_ai_platform.service.impl.S3Service;
+import com.ruzekiel.contract_ai_platform.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
-import java.util.Optional;
+import org.springframework.web.multipart.MultipartFile;
 
-/**
- * REST Controller for Document Management
- */
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/documents")
-@CrossOrigin(origins = "*", maxAge = 3600)
 public class DocumentController {
 
     @Autowired
     private DocumentService documentService;
 
     @Autowired
-    private UserRepository userRepository;
+    private S3Service s3Service;
 
     @Autowired
-    private MortgageRepository mortgageRepository;
+    private UserService userService;
 
     @Autowired
-    private BorrowerRepository borrowerRepository;
+    private MortgageService mortgageService;
+
+    @Autowired
+    private BorrowerService borrowerService;
 
     @PostMapping("/upload")
     public ResponseEntity<ApiResponse<Document>> uploadDocument(
-            @RequestBody DocumentUploadDTO documentDTO, @RequestParam Long uploadedByUserId) {
-        
-        Optional<User> user = userRepository.findById(uploadedByUserId);
-        if (!user.isPresent()) {
-            throw new ResourceNotFoundException("User not found: " + uploadedByUserId);
-        }
+            @RequestParam("file") MultipartFile file,
+            @RequestParam Long mortgageId,
+            @RequestParam Long borrowerId,
+            @RequestParam Long uploadedByUserId,
+            @RequestParam String documentType) {
 
-        Optional<Mortgage> mortgage = mortgageRepository.findById(documentDTO.getMortgageId());
-        if (!mortgage.isPresent()) {
-            throw new ResourceNotFoundException("Mortgage not found: " + documentDTO.getMortgageId());
-        }
+        User user = userService.getUserById(uploadedByUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + uploadedByUserId));
+        Mortgage mortgage = mortgageService.getMortgageById(mortgageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Mortgage not found: " + mortgageId));
+        Borrower borrower = borrowerService.getBorrowerById(borrowerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Borrower not found: " + borrowerId));
 
-        Optional<Borrower> borrower = borrowerRepository.findById(documentDTO.getBorrowerId());
-        if (!borrower.isPresent()) {
-            throw new ResourceNotFoundException("Borrower not found: " + documentDTO.getBorrowerId());
+        String s3Url;
+        try {
+            s3Url = s3Service.uploadFile(file);
+        } catch (Exception e) {
+            throw new BusinessException("Failed to upload file to S3: " + e.getMessage(), e);
         }
 
         Document document = Document.builder()
-                .mortgage(mortgage.get())
-                .borrower(borrower.get())
-                .fileName(documentDTO.getFileName())
-                .fileType(documentDTO.getFileType())
-                .documentType(documentDTO.getDocumentType())
-                .fileSize(documentDTO.getFileSize())
-                .s3Url(documentDTO.getS3Url())
-                .localFilePath(documentDTO.getLocalFilePath())
-                .uploadedBy(user.get())
+                .mortgage(mortgage)
+                .borrower(borrower)
+                .fileName(file.getOriginalFilename())
+                .fileType(file.getContentType())
+                .documentType(documentType)
+                .fileSize(file.getSize())
+                .s3Url(s3Url)
+                .uploadedBy(user)
                 .build();
 
-        Document uploadedDocument = documentService.uploadDocument(document);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(uploadedDocument, "Document uploaded"));
+                .body(ApiResponse.success(documentService.uploadDocument(document), "Document uploaded successfully"));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Document>> getDocumentById(@PathVariable Long id) {
-        Optional<Document> document = documentService.getDocumentById(id);
-        if (!document.isPresent()) {
-            throw new ResourceNotFoundException("Document not found: " + id);
-        }
-        return ResponseEntity.ok(ApiResponse.success(document.get(), "Document retrieved"));
+        return documentService.getDocumentById(id)
+                .map(d -> ResponseEntity.ok(ApiResponse.success(d, "Document retrieved")))
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + id));
     }
 
     @GetMapping("/mortgage/{mortgageId}")
     public ResponseEntity<ApiResponse<List<Document>>> getDocumentsByMortgage(@PathVariable Long mortgageId) {
-        List<Document> documents = documentService.getDocumentsByMortgageId(mortgageId);
-        return ResponseEntity.ok(ApiResponse.success(documents, "Documents retrieved"));
+        return ResponseEntity.ok(ApiResponse.success(
+                documentService.getDocumentsByMortgageId(mortgageId), "Documents retrieved"));
     }
 
     @GetMapping("/borrower/{borrowerId}")
     public ResponseEntity<ApiResponse<List<Document>>> getDocumentsByBorrower(@PathVariable Long borrowerId) {
-        List<Document> documents = documentService.getDocumentsByBorrowerId(borrowerId);
-        return ResponseEntity.ok(ApiResponse.success(documents, "Documents retrieved"));
+        return ResponseEntity.ok(ApiResponse.success(
+                documentService.getDocumentsByBorrowerId(borrowerId), "Documents retrieved"));
     }
 
-    @GetMapping()
+    @GetMapping
     public ResponseEntity<ApiResponse<List<Document>>> getAllDocuments() {
-        List<Document> documents = documentService.getAllDocuments();
-        return ResponseEntity.ok(ApiResponse.success(documents, "All documents retrieved"));
+        return ResponseEntity.ok(ApiResponse.success(documentService.getAllDocuments(), "Documents retrieved"));
     }
 
     @PutMapping("/{id}/verify")
     public ResponseEntity<ApiResponse<Document>> verifyDocument(
             @PathVariable Long id, @RequestParam Long verifiedByUserId) {
+        documentService.getDocumentById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + id));
         Document document = documentService.verifyDocument(id, verifiedByUserId);
-        if (document == null) {
-            throw new ResourceNotFoundException("Document not found: " + id);
-        }
-        return ResponseEntity.ok(ApiResponse.success(document, "Document verified"));
+        if (document == null) throw new BusinessException("Failed to verify document");
+        return ResponseEntity.ok(ApiResponse.success(document, "Document verified successfully"));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<?>> deleteDocument(@PathVariable Long id) {
-        Optional<Document> document = documentService.getDocumentById(id);
-        if (!document.isPresent()) {
-            throw new ResourceNotFoundException("Document not found: " + id);
+        Document document = documentService.getDocumentById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + id));
+        if (document.getS3Url() != null) {
+            s3Service.deleteFile(document.getS3Url());
         }
         documentService.deleteDocument(id);
-        return ResponseEntity.ok(ApiResponse.success(null, "Document deleted"));
+        return ResponseEntity.ok(ApiResponse.success(null, "Document deleted successfully"));
     }
 }
-

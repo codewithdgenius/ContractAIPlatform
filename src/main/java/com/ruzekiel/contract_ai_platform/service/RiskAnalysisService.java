@@ -10,6 +10,7 @@ import java.util.List;
  */
 public interface RiskAnalysisService {
     RiskAnalysis performRiskAnalysis(Long mortgageId, Long analyzedByUserId);
+    Optional<RiskAnalysis> getRiskAnalysisById(Long id);
     Optional<RiskAnalysis> getRiskAnalysisByMortgageId(Long mortgageId);
     List<RiskAnalysis> getRiskAnalysisByLevel(RiskLevel riskLevel);
     List<RiskAnalysis> getRiskAnalysisByRecommendation(String recommendedAction);

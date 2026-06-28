@@ -23,7 +23,6 @@ public class DocumentMapper {
                 .documentType(document.getDocumentType())
                 .fileSize(document.getFileSize())
                 .s3Url(document.getS3Url())
-                .localFilePath(document.getLocalFilePath())
                 .uploadedBy(document.getUploadedBy().getEmail())
                 .uploadedAt(document.getUploadedAt())
                 .isVerified(document.getIsVerified())
