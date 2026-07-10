@@ -18,15 +18,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<?>> handleResourceNotFoundException(
             ResourceNotFoundException ex, WebRequest request) {
+        String sanitized = ex.getMessage() != null ? ex.getMessage().replaceAll("[\\r\\n]", "") : "Resource not found";
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error(ex.getMessage(), "RESOURCE_NOT_FOUND"));
+                .body(ApiResponse.error(sanitized, "RESOURCE_NOT_FOUND"));
     }
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<?>> handleBusinessException(
             BusinessException ex, WebRequest request) {
+        String sanitized = ex.getMessage() != null ? ex.getMessage().replaceAll("[\\r\\n]", "") : "Business error";
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(ex.getMessage(), "BUSINESS_ERROR"));
+                .body(ApiResponse.error(sanitized, "BUSINESS_ERROR"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -35,8 +37,9 @@ public class GlobalExceptionHandler {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .collect(Collectors.joining(", "));
+        String sanitized = message.replaceAll("[\\r\\n]", "");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(message, "VALIDATION_ERROR"));
+                .body(ApiResponse.error(sanitized, "VALIDATION_ERROR"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

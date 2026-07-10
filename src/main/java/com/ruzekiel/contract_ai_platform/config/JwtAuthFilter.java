@@ -45,9 +45,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     }
                 }
             } catch (io.jsonwebtoken.JwtException ex) {
-                log.warn("Invalid JWT token: {}", ex.getMessage());
+                log.warn("Invalid JWT token: {}", ex.getMessage(), ex);
             } catch (Exception ex) {
-                log.error("Authentication error", ex);
+                log.error("Authentication error: {}", ex.getMessage(), ex);
             }
         }
 

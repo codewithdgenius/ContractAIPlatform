@@ -6,7 +6,9 @@ import com.ruzekiel.contract_ai_platform.entity.User;
 import com.ruzekiel.contract_ai_platform.repository.NotificationRepository;
 import com.ruzekiel.contract_ai_platform.repository.UserRepository;
 import com.ruzekiel.contract_ai_platform.service.NotificationService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,6 +17,7 @@ import java.util.Optional;
 /**
  * Service implementation for Notification management
  */
+@Slf4j
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
@@ -118,12 +121,53 @@ public class NotificationServiceImpl implements NotificationService {
         List<Notification> failedNotifications = getFailedNotifications();
         for (Notification notification : failedNotifications) {
             Integer retryCount = notification.getRetryAttempts();
-            if (retryCount < 3) {  // Max 3 retries
+            if (retryCount < 3) {
                 notification.setRetryAttempts(retryCount + 1);
                 notification.setStatus(NotificationStatus.PENDING);
                 notificationRepository.save(notification);
             }
         }
     }
-}
 
+    // Dispatcher: runs every 60 seconds, processes all PENDING notifications
+    @Scheduled(fixedDelay = 60000)
+    public void dispatchPendingNotifications() {
+        List<Notification> pending = notificationRepository.findByStatus(NotificationStatus.PENDING);
+        for (Notification n : pending) {
+            try {
+                if ("EMAIL".equals(n.getNotificationType())) {
+                    dispatchEmail(n);
+                } else if ("SMS".equals(n.getNotificationType())) {
+                    dispatchSms(n);
+                } else {
+                    // IN_APP / PUSH — mark sent immediately
+                    n.setStatus(NotificationStatus.SENT);
+                    n.setSentAt(LocalDateTime.now());
+                }
+                notificationRepository.save(n);
+            } catch (Exception e) {
+                log.error("Failed to dispatch notification id={}: {}", n.getId(), e.getMessage(), e);
+                n.setRetryAttempts(n.getRetryAttempts() + 1);
+                n.setStatus(n.getRetryAttempts() >= 3 ? NotificationStatus.FAILED : NotificationStatus.PENDING);
+                n.setFailureReason(e.getMessage());
+                notificationRepository.save(n);
+            }
+        }
+    }
+
+    private void dispatchEmail(Notification n) {
+        // AWS SES integration point — wire in SesClient here when ready
+        // For now, simulate successful send with a log
+        log.info("[EMAIL] To={} Subject='{}'", n.getRecipientEmail(), n.getSubject());
+        n.setStatus(NotificationStatus.SENT);
+        n.setSentAt(LocalDateTime.now());
+    }
+
+    private void dispatchSms(Notification n) {
+        // AWS SNS / SMS gateway integration point
+        log.info("[SMS] To={} Message='{}'", n.getRecipientPhone(), n.getMessage());
+        n.setStatus(NotificationStatus.SENT);
+        n.setSentAt(LocalDateTime.now());
+    }
+
+}

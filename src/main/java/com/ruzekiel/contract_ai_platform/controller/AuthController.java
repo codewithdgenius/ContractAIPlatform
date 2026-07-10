@@ -6,6 +6,7 @@ import com.ruzekiel.contract_ai_platform.dto.UserLoginDTO;
 import com.ruzekiel.contract_ai_platform.dto.UserRegistrationDTO;
 import com.ruzekiel.contract_ai_platform.entity.User;
 import com.ruzekiel.contract_ai_platform.service.AuthenticationService;
+import com.ruzekiel.contract_ai_platform.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,9 @@ public class AuthController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private UserService userService;
+
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<User>> register(@Valid @RequestBody UserRegistrationDTO dto) {
         User user = authenticationService.registerUser(
@@ -42,7 +46,9 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, String>>> login(@Valid @RequestBody UserLoginDTO dto) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword()));
-        String token = jwtUtil.generateToken(dto.getEmail());
+        User user = userService.getUserByEmail(dto.getEmail())
+                .orElseThrow(() -> new com.ruzekiel.contract_ai_platform.exception.ResourceNotFoundException("User not found"));
+        String token = jwtUtil.generateToken(dto.getEmail(), user.getRole().getRoleName());
         return ResponseEntity.ok(ApiResponse.success(Map.of("token", token), "Login successful"));
     }
 }
